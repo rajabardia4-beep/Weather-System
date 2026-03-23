@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Ultimate Weather App</title>
+    <!-- <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"> -->
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            overflow-x: hidden;
+        }
+
+        /* 🌙 DARK MODE */
+        body.dark {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+        }
+
+        /* 📦 UI */
+        .container {
+            max-width: 500px;
+            margin: 80px auto;
+            text-align: center;
+            padding: 20px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        input {
+            padding: 10px;
+            width: 70%;
+            border-radius: 10px;
+            border: none;
+        }
+
+        button {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 10px;
+            border: none;
+            background: white;
+            cursor: pointer;
+        }
+
+        .weather-box {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* 🌌 SKY BACKGROUND */
+        .sky {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* ☀ SUN */
+        .sun {
+            position: absolute;
+            top: 50px;
+            right: 50px;
+            width: 80px;
+            height: 80px;
+            background: yellow;
+            border-radius: 50%;
+            box-shadow: 0 0 50px yellow;
+        }
+
+        body.dark .sun {
+            display: none;
+        }
+
+        /* ☁ CLOUD */
+        .cloud {
+            position: absolute;
+            background: white;
+            width: 120px;
+            height: 60px;
+            border-radius: 50px;
+            opacity: 0.7;
+        }
+
+        .cloud1 {
+            top: 100px;
+            left: -150px;
+            animation: moveCloud 20s linear infinite;
+        }
+
+        .cloud2 {
+            top: 200px;
+            left: -200px;
+            animation: moveCloud 30s linear infinite;
+        }
+
+        @keyframes moveCloud {
+            from {
+                left: -200px;
+            }
+
+            to {
+                left: 110%;
+            }
+        }
+
+        /* 🌧 RAIN (FIXED) */
+        .rain {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: url('https://www.transparenttextures.com/patterns/rain.png');
+            animation: rainFall 0.5s linear infinite;
+            opacity: 0.2;
+            display: none;
+        }
+
+        @keyframes rainFall {
+            from {
+                background-position: 0 0;
+            }
+
+            to {
+                background-position: 0 100%;
+            }
+        }
+
+        .show-rain .rain {
+            display: block;
+        }
+
+        /* 🌙 STARS (FIXED) */
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: url('https://www.transparenttextures.com/patterns/stardust.png');
+            display: none;
+        }
+
+        body.dark .stars {
+            display: block;
+        }
+
+        /* 📱 MOBILE */
+        @media (max-width: 600px) {
+            input {
+                width: 90%;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div class="sky">
+        <div class="sun"></div>
+        <div class="cloud cloud1"></div>
+        <div class="cloud cloud2"></div>
+        <div class="rain"></div>
+        <div class="stars"></div>
+    </div>
+
+    <div class="container">
+
+        <h1>🌍 Weather Dashboard</h1>
+
+        <button onclick="toggleMode()">🌙</button>
+        <button onclick="getLocation()">📍</button>
+
+        <form method="POST">
+            <input type="text" name="city" placeholder="Enter city name">
+            <button type="submit">Search</button>
+        </form>
+
+        {% if weather %}
+        <div class="weather-box">
+            <h2>{{ weather.city }}</h2>
+
+            <img id="weatherIcon" width="80">
+
+            <p>🌡 {{ weather.temp }} °C</p>
+            <p>☁ {{ weather.desc }}</p>
+            <p>💧 {{ weather.humidity }}%</p>
+        </div>
+
+        <canvas id="forecastChart"></canvas>
+
+        <script>
+            const labels = [{% for day in forecast %}"{{ day.date }}"{% if not loop.last %},{% endif %}{% endfor %}];
+            const temps = [{% for day in forecast %}{{ day.temp }}, {% endfor %}];
+
+            function createChart() {
+                const isDark = document.body.classList.contains("dark");
+
+                if (window.myChart) {
+                    window.myChart.destroy();
+                }
+
+                window.myChart = new Chart(document.getElementById("forecastChart"), {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: "5-Day Temperature",
+                            data: temps,
+                            borderColor: "#00c6ff",
+                            backgroundColor: "rgba(0,198,255,0.2)",
+                            borderWidth: 2,
+                            tension: 0.4,
+                            pointBackgroundColor: "#00c6ff"
+                        }]
+                    },
+                    options: {
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: isDark ? "#ffffff" : "#000000"
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: {
+                                    color: isDark ? "#ffffff" : "#000000"
+                                },
+                                grid: {
+                                    color: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"
+                                }
+                            },
+                            y: {
+                                ticks: {
+                                    color: isDark ? "#ffffff" : "#000000"
+                                },
+                                grid: {
+                                    color: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            createChart();
+
+            // ICON + RAIN
+            let desc = "{{ weather.desc }}".toLowerCase();
+            let icon = document.getElementById("weatherIcon");
+
+            if (desc.includes("cloud"))
+                icon.src = "https://cdn-icons-png.flaticon.com/512/414/414825.png";
+            else if (desc.includes("rain")) {
+                icon.src = "https://cdn-icons-png.flaticon.com/512/1163/1163624.png";
+                document.body.classList.add("show-rain");
+            }
+            else
+                icon.src = "https://cdn-icons-png.flaticon.com/512/869/869869.png";
+
+        </script>
+
+        {% endif %}
+    </div>
+
+    <script>
+        function toggleMode() {
+            document.body.classList.toggle("dark");
+            createChart(); // 🔥 chart update without reload
+        }
+
+        function getLocation() {
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                let lat = pos.coords.latitude;
+                let lon = pos.coords.longitude;
+                window.location.href = `/?lat=${lat}&lon=${lon}`;
+            });
+        }
+    </script>
+
+</body>
+
+</html>
